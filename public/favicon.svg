@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="30" fill="#101B32" />
+  <circle cx="32" cy="32" r="26" fill="none" stroke="#078C9B" stroke-width="2.5" />
+  <text
+    x="50%"
+    y="54%"
+    text-anchor="middle"
+    dominant-baseline="middle"
+    fill="#FFFFFF"
+    font-family="'Plus Jakarta Sans', Arial, sans-serif"
+    font-weight="700"
+    font-size="28"
+  >S</text>
+  <circle cx="48" cy="48" r="5" fill="#16C878" stroke="#FFFFFF" stroke-width="2" />
+</svg>

@@ -1,0 +1,176 @@
+{
+  "entities": {
+    "ProfileSettings": {
+      "title": "Profile Settings",
+      "description": "Public student portfolio profile displayed on the Home, Journey, and Contact views.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name", "maxLength": 100 },
+        "shortName": { "type": "string", "description": "Header brand name", "maxLength": 60 },
+        "monogram": { "type": "string", "description": "Circular header initial", "maxLength": 4 },
+        "subtitle": { "type": "string", "description": "Header subtitle", "maxLength": 80 },
+        "role": { "type": "string", "description": "Role or student title", "maxLength": 120 },
+        "semester": { "type": "string", "description": "Current semester label", "maxLength": 80 },
+        "location": { "type": "string", "description": "City and state", "maxLength": 100 },
+        "university": { "type": "string", "description": "University name", "maxLength": 120 },
+        "tagline": { "type": "string", "description": "Personal tagline", "maxLength": 200 },
+        "intro": { "type": "string", "description": "Short hero intro", "maxLength": 500 },
+        "bio": { "type": "string", "description": "About paragraphs separated by blank lines", "maxLength": 4000 },
+        "portraitUrl": { "type": "string", "description": "Portrait path, HTTPS URL, or compressed image data URL", "maxLength": 600000 },
+        "resumeUrl": { "type": "string", "description": "Resume PDF path, HTTPS URL, or small PDF data URL", "maxLength": 650000 },
+        "email": { "type": "string", "description": "Public contact email", "maxLength": 254 },
+        "phone": { "type": "string", "description": "Public contact phone", "maxLength": 30 },
+        "whatsapp": { "type": "string", "description": "WhatsApp number digits", "maxLength": 20 },
+        "socials": {
+          "type": "array",
+          "description": "Social links list",
+          "maxItems": 12
+        },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last update", "maxLength": 64 }
+      },
+      "required": ["name", "shortName", "monogram", "subtitle", "role", "semester", "location", "university", "tagline", "intro", "bio", "portraitUrl", "resumeUrl", "email", "phone", "whatsapp", "socials"]
+    },
+    "ThemeSettings": {
+      "title": "Theme Settings",
+      "description": "Customizable color tokens for the portfolio UI.",
+      "type": "object",
+      "properties": {
+        "teal": { "type": "string", "description": "Primary hex color", "maxLength": 20, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "navy": { "type": "string", "description": "Secondary dark navy hex color", "maxLength": 20, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bg": { "type": "string", "description": "Page background hex color", "maxLength": 20, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "green": { "type": "string", "description": "Accent action green hex color", "maxLength": 20, "pattern": "^#[0-9a-fA-F]{6}$" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp", "maxLength": 64 }
+      },
+      "required": ["teal", "navy", "bg", "green"]
+    },
+    "SkillGroup": {
+      "title": "Skill Group",
+      "description": "Categorized technical skills rendered as pills.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "description": "Category heading", "maxLength": 80 },
+        "items": { "type": "array", "description": "Skill names", "maxItems": 30 },
+        "order": { "type": "number", "description": "Display order" }
+      },
+      "required": ["category", "items", "order"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Portfolio project or hackathon showcase item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 60 },
+        "year": { "type": "string", "maxLength": 20 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "highlights": { "type": "array", "maxItems": 12 },
+        "stack": { "type": "array", "maxItems": 20 },
+        "imageUrl": { "type": "string", "maxLength": 600000 },
+        "displayUrl": { "type": "string", "maxLength": 160 },
+        "liveUrl": { "type": "string", "maxLength": 500 },
+        "repoUrl": { "type": "string", "maxLength": 500 },
+        "noteWhy": { "type": "string", "maxLength": 1500 },
+        "noteArchitecture": { "type": "string", "maxLength": 1500 },
+        "noteNext": { "type": "string", "maxLength": 1500 },
+        "featured": { "type": "boolean" },
+        "order": { "type": "number" }
+      },
+      "required": ["title", "subtitle", "category", "year", "summary", "highlights", "stack", "featured", "order"]
+    },
+    "JourneyItem": {
+      "title": "Journey Item",
+      "description": "Education or campus role timeline entry (no certificates).",
+      "type": "object",
+      "properties": {
+        "period": { "type": "string", "maxLength": 60 },
+        "title": { "type": "string", "maxLength": 140 },
+        "organization": { "type": "string", "maxLength": 140 },
+        "detail": { "type": "string", "maxLength": 800 },
+        "type": { "type": "string", "maxLength": 40 },
+        "order": { "type": "number" }
+      },
+      "required": ["period", "title", "organization", "detail", "type", "order"]
+    },
+    "BlogPost": {
+      "title": "Blog Post",
+      "description": "Student learning note or article.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "maxLength": 60 },
+        "excerpt": { "type": "string", "maxLength": 400 },
+        "content": { "type": "string", "maxLength": 12000 },
+        "date": { "type": "string", "maxLength": 40 },
+        "readTime": { "type": "string", "maxLength": 30 },
+        "published": { "type": "boolean" },
+        "order": { "type": "number" }
+      },
+      "required": ["title", "category", "excerpt", "content", "date", "readTime", "published", "order"]
+    },
+    "ContactMessage": {
+      "title": "Contact Message",
+      "description": "Visitor message submitted via server endpoint; admin-only read/manage.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 254 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 3000 },
+        "status": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt"]
+    },
+    "AnalyticsSummary": {
+      "title": "Analytics Summary",
+      "description": "Aggregated counts written server-side only; admin-only read.",
+      "type": "object",
+      "properties": {
+        "pageViews": { "type": "number" },
+        "projectViews": { "type": "number" },
+        "blogViews": { "type": "number" },
+        "resumeDownloads": { "type": "number" },
+        "whatsappClicks": { "type": "number" },
+        "projectCounts": { "type": "object" },
+        "blogCounts": { "type": "object" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["pageViews", "projectViews", "blogViews", "resumeDownloads", "whatsappClicks"]
+    }
+  },
+  "firestore": {
+    "/settings/profile": {
+      "schema": "ProfileSettings",
+      "description": "Portfolio profile (served publicly via server.js GET /api/portfolio; direct Firestore access admin-only)."
+    },
+    "/settings/theme": {
+      "schema": "ThemeSettings",
+      "description": "Color tokens (served publicly via server.js GET /api/portfolio; direct Firestore access admin-only)."
+    },
+    "/skills/{skillId}": {
+      "schema": "SkillGroup",
+      "description": "Categorized technical skills. Public read, admin write."
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Portfolio projects & hackathon entry. Public read, admin write."
+    },
+    "/journey/{entryId}": {
+      "schema": "JourneyItem",
+      "description": "Education & campus role entries. Public read, admin write."
+    },
+    "/blogs/{blogId}": {
+      "schema": "BlogPost",
+      "description": "Learning notes. Public reads published posts only; admin manages all."
+    },
+    "/messages/{messageId}": {
+      "schema": "ContactMessage",
+      "description": "Visitor contact messages created via server API. Admin read/update/delete only."
+    },
+    "/analytics/{docId}": {
+      "schema": "AnalyticsSummary",
+      "description": "Server-incremented visit/click counters. Admin read only."
+    }
+  }
+}

@@ -1,0 +1,322 @@
+rules_version = '2';
+
+// Assumed Data Model (served publicly via server.js Admin SDK GET /api/portfolio; direct Firestore client access is strictly admin-only):
+// - settings/profile: public portfolio display profile (name, shortName, monogram, subtitle, role, semester, location, university, tagline, intro, bio, portraitUrl, resumeUrl, email, phone, whatsapp, socials[], updatedAt)
+// - settings/theme: color theme tokens (teal, navy, bg, green, updatedAt)
+// - skills/{skillId}: { category: string, items: list<string>, order: int }
+// - projects/{projectId}: { title, subtitle, category, year, summary, highlights: list<string>, stack: list<string>, imageUrl, displayUrl, liveUrl, repoUrl, noteWhy, noteArchitecture, noteNext, featured: bool, order: int }
+// - journey/{entryId}: { period, title, organization, detail, type ('Education'|'Campus Role'|'Internship'|'Hackathon'), order: int } (no certificates)
+// - blogs/{blogId}: { title, category, excerpt, content, date, readTime, published: bool, order: int }
+// - messages/{messageId}: { name, email, subject, message, status ('read'|'unread'), createdAt } (created server-side only via Admin SDK)
+// - analytics/{docId}: { pageViews, projectViews, blogViews, resumeDownloads, whatsappClicks, projectCounts, blogCounts, updatedAt } (updated server-side only via Admin SDK)
+//
+// Access Matrix (direct Firestore client SDK):
+// - settings/{docId}: get/list/create/update: verified admin only; delete: denied
+// - skills/{skillId}: get/list/create/update/delete: verified admin only
+// - projects/{projectId}: get/list/create/update/delete: verified admin only
+// - journey/{entryId}: get/list/create/update/delete: verified admin only
+// - blogs/{blogId}: get/list/create/update/delete: verified admin only
+// - messages/{messageId}: get/list/delete: verified admin only; create: denied (server Admin SDK); update: verified admin status toggle only
+// - analytics/{docId}: get/list: verified admin only; create/update/delete: denied (server Admin SDK)
+// Note: Visitors never hit Firestore directly; public views read via server.js GET /api/portfolio, submit contact messages via POST /api/contact, and log events via POST /api/analytics/event.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.get('email', '') == 'shouryamaheshwari14@gmail.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 254
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$");
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.size() == 7 && c.matches("^#[0-9a-fA-F]{6}$");
+    }
+
+    function isValidIsoTimestamp(ts) {
+      return ts is string
+        && ts.size() <= 64
+        && ts.matches("^\\d{4}-\\d{2}-\\d{2}T[0-9:.]+Z$");
+    }
+
+    function isValidOptionalUrl(v) {
+      return v is string
+        && v.size() <= 500
+        && (v == '' || v.matches("^https://.*"));
+    }
+
+    function isValidImageMediaOrUrl(v, maxLen) {
+      return v is string
+        && v.size() <= maxLen
+        && (
+          v == ''
+          || v.matches("^/[^/].*")
+          || v.matches("^https://.*")
+          || v.matches("^data:image/(jpeg|jpg|png|webp);base64,.*")
+        );
+    }
+
+    function isValidResumeMediaOrUrl(v, maxLen) {
+      return v is string
+        && v.size() <= maxLen
+        && (
+          v == ''
+          || v.matches("^/[^/].*")
+          || v.matches("^https://.*")
+          || v.matches("^data:application/pdf;base64,.*")
+        );
+    }
+
+    function isValidSocial(item) {
+      return item is map
+        && item.keys().hasAll(['id', 'label', 'handle', 'href'])
+        && item.keys().hasOnly(['id', 'label', 'handle', 'href'])
+        && item.id is string && item.id.size() >= 1 && item.id.size() <= 60
+        && item.label is string && item.label.size() >= 1 && item.label.size() <= 60
+        && item.handle is string && item.handle.size() <= 100
+        && isValidOptionalUrl(item.href);
+    }
+
+    function isValidSocialsList(list) {
+      return list is list
+        && list.size() <= 12
+        && (list.size() <= 0 || isValidSocial(list[0]))
+        && (list.size() <= 1 || isValidSocial(list[1]))
+        && (list.size() <= 2 || isValidSocial(list[2]))
+        && (list.size() <= 3 || isValidSocial(list[3]))
+        && (list.size() <= 4 || isValidSocial(list[4]))
+        && (list.size() <= 5 || isValidSocial(list[5]))
+        && (list.size() <= 6 || isValidSocial(list[6]))
+        && (list.size() <= 7 || isValidSocial(list[7]))
+        && (list.size() <= 8 || isValidSocial(list[8]))
+        && (list.size() <= 9 || isValidSocial(list[9]))
+        && (list.size() <= 10 || isValidSocial(list[10]))
+        && (list.size() <= 11 || isValidSocial(list[11]));
+    }
+
+    function isValidStringItem(item, maxLen) {
+      return item is string && item.size() >= 1 && item.size() <= maxLen;
+    }
+
+    function isValidHighlightsList(list) {
+      return list is list
+        && list.size() <= 12
+        && (list.size() <= 0 || isValidStringItem(list[0], 300))
+        && (list.size() <= 1 || isValidStringItem(list[1], 300))
+        && (list.size() <= 2 || isValidStringItem(list[2], 300))
+        && (list.size() <= 3 || isValidStringItem(list[3], 300))
+        && (list.size() <= 4 || isValidStringItem(list[4], 300))
+        && (list.size() <= 5 || isValidStringItem(list[5], 300))
+        && (list.size() <= 6 || isValidStringItem(list[6], 300))
+        && (list.size() <= 7 || isValidStringItem(list[7], 300))
+        && (list.size() <= 8 || isValidStringItem(list[8], 300))
+        && (list.size() <= 9 || isValidStringItem(list[9], 300))
+        && (list.size() <= 10 || isValidStringItem(list[10], 300))
+        && (list.size() <= 11 || isValidStringItem(list[11], 300));
+    }
+
+    function isValidTagList(list, maxItems, maxLen) {
+      return list is list
+        && list.size() <= maxItems
+        && (list.size() <= 0 || isValidStringItem(list[0], maxLen))
+        && (list.size() <= 1 || isValidStringItem(list[1], maxLen))
+        && (list.size() <= 2 || isValidStringItem(list[2], maxLen))
+        && (list.size() <= 3 || isValidStringItem(list[3], maxLen))
+        && (list.size() <= 4 || isValidStringItem(list[4], maxLen))
+        && (list.size() <= 5 || isValidStringItem(list[5], maxLen))
+        && (list.size() <= 6 || isValidStringItem(list[6], maxLen))
+        && (list.size() <= 7 || isValidStringItem(list[7], maxLen))
+        && (list.size() <= 8 || isValidStringItem(list[8], maxLen))
+        && (list.size() <= 9 || isValidStringItem(list[9], maxLen))
+        && (list.size() <= 10 || isValidStringItem(list[10], maxLen))
+        && (list.size() <= 11 || isValidStringItem(list[11], maxLen))
+        && (list.size() <= 12 || isValidStringItem(list[12], maxLen))
+        && (list.size() <= 13 || isValidStringItem(list[13], maxLen))
+        && (list.size() <= 14 || isValidStringItem(list[14], maxLen))
+        && (list.size() <= 15 || isValidStringItem(list[15], maxLen))
+        && (list.size() <= 16 || isValidStringItem(list[16], maxLen))
+        && (list.size() <= 17 || isValidStringItem(list[17], maxLen))
+        && (list.size() <= 18 || isValidStringItem(list[18], maxLen))
+        && (list.size() <= 19 || isValidStringItem(list[19], maxLen));
+    }
+
+    function isValidProfile(data) {
+      return hasRequiredFields([
+          'name', 'shortName', 'monogram', 'subtitle', 'role', 'semester',
+          'location', 'university', 'tagline', 'intro', 'bio',
+          'portraitUrl', 'resumeUrl', 'email', 'phone', 'whatsapp', 'socials'
+        ])
+        && hasOnlyAllowedFields([
+          'name', 'shortName', 'monogram', 'logoUrl', 'subtitle', 'role', 'semester',
+          'location', 'university', 'tagline', 'intro', 'bio',
+          'portraitUrl', 'resumeUrl', 'email', 'phone', 'whatsapp', 'socials', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.shortName is string && data.shortName.size() >= 1 && data.shortName.size() <= 60
+        && data.monogram is string && data.monogram.size() >= 1 && data.monogram.size() <= 4
+        && (!('logoUrl' in data) || isValidImageMediaOrUrl(data.logoUrl, 150000))
+        && data.subtitle is string && data.subtitle.size() <= 80
+        && data.role is string && data.role.size() <= 120
+        && data.semester is string && data.semester.size() <= 80
+        && data.location is string && data.location.size() <= 100
+        && data.university is string && data.university.size() <= 120
+        && data.tagline is string && data.tagline.size() <= 200
+        && data.intro is string && data.intro.size() <= 500
+        && data.bio is string && data.bio.size() <= 4000
+        && isValidImageMediaOrUrl(data.portraitUrl, 450000)
+        && isValidResumeMediaOrUrl(data.resumeUrl, 560000)
+        && (data.portraitUrl.size() + data.resumeUrl.size() + data.get('logoUrl', '').size() <= 900000)
+        && isValidEmail(data.email)
+        && data.phone is string && data.phone.size() <= 30 && data.phone.matches("^[+0-9 ()-]{0,30}$")
+        && data.whatsapp is string && data.whatsapp.size() <= 20 && data.whatsapp.matches("^[0-9]{0,20}$")
+        && isValidSocialsList(data.socials)
+        && (!('updatedAt' in data) || isValidIsoTimestamp(data.updatedAt));
+    }
+
+    function isValidTheme(data) {
+      return hasRequiredFields(['teal', 'navy', 'bg', 'green'])
+        && hasOnlyAllowedFields(['teal', 'navy', 'bg', 'green', 'updatedAt'])
+        && isValidHexColor(data.teal)
+        && isValidHexColor(data.navy)
+        && isValidHexColor(data.bg)
+        && isValidHexColor(data.green)
+        && (!('updatedAt' in data) || isValidIsoTimestamp(data.updatedAt));
+    }
+
+    function isValidSkill(data) {
+      return hasRequiredFields(['category', 'items', 'order'])
+        && hasOnlyAllowedFields(['category', 'items', 'order'])
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && isValidTagList(data.items, 20, 60)
+        && data.order is int && data.order >= 0 && data.order <= 10000;
+    }
+
+    function isValidProject(data) {
+      return hasRequiredFields([
+          'title', 'subtitle', 'category', 'year', 'summary',
+          'highlights', 'stack', 'featured', 'order'
+        ])
+        && hasOnlyAllowedFields([
+          'title', 'subtitle', 'category', 'year', 'summary',
+          'highlights', 'stack', 'imageUrl', 'displayUrl', 'liveUrl', 'repoUrl',
+          'noteWhy', 'noteArchitecture', 'noteNext', 'featured', 'order'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.subtitle is string && data.subtitle.size() <= 160
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.year is string && data.year.size() <= 20
+        && data.summary is string && data.summary.size() <= 600
+        && isValidHighlightsList(data.highlights)
+        && isValidTagList(data.stack, 20, 60)
+        && (!('imageUrl' in data) || isValidImageMediaOrUrl(data.imageUrl, 580000))
+        && (!('displayUrl' in data) || (data.displayUrl is string && data.displayUrl.size() <= 160))
+        && (!('liveUrl' in data) || isValidOptionalUrl(data.liveUrl))
+        && (!('repoUrl' in data) || isValidOptionalUrl(data.repoUrl))
+        && (!('noteWhy' in data) || (data.noteWhy is string && data.noteWhy.size() <= 1500))
+        && (!('noteArchitecture' in data) || (data.noteArchitecture is string && data.noteArchitecture.size() <= 1500))
+        && (!('noteNext' in data) || (data.noteNext is string && data.noteNext.size() <= 1500))
+        && data.featured is bool
+        && data.order is int && data.order >= 0 && data.order <= 10000;
+    }
+
+    function isValidJourney(data) {
+      return hasRequiredFields(['period', 'title', 'organization', 'detail', 'type', 'order'])
+        && hasOnlyAllowedFields(['period', 'title', 'organization', 'detail', 'type', 'order'])
+        && data.period is string && data.period.size() >= 1 && data.period.size() <= 60
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.organization is string && data.organization.size() <= 140
+        && data.detail is string && data.detail.size() <= 800
+        && data.type in ['Education', 'Campus Role', 'Internship', 'Hackathon']
+        && data.order is int && data.order >= 0 && data.order <= 10000;
+    }
+
+    function isValidBlog(data) {
+      return hasRequiredFields([
+          'title', 'category', 'excerpt', 'content', 'date', 'readTime', 'published', 'order'
+        ])
+        && hasOnlyAllowedFields([
+          'title', 'category', 'excerpt', 'content', 'date', 'readTime', 'published', 'order'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.excerpt is string && data.excerpt.size() <= 400
+        && data.content is string && data.content.size() <= 12000
+        && data.date is string && data.date.size() <= 40
+        && data.readTime is string && data.readTime.size() <= 30
+        && data.published is bool
+        && data.order is int && data.order >= 0 && data.order <= 10000;
+    }
+
+    function isValidMessageStatusUpdate(data) {
+      return data.keys().hasOnly(['name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && data.status is string
+        && data.status in ['read', 'unread'];
+    }
+
+    match /settings/{docId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && (
+        (docId == 'profile' && isValidProfile(request.resource.data))
+        || (docId == 'theme' && isValidTheme(request.resource.data))
+      );
+      allow delete: if false;
+    }
+
+    match /skills/{skillId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidSkill(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidProject(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /journey/{entryId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidJourney(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /blogs/{blogId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidBlog(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if false;
+      allow update: if isAdmin() && isValidMessageStatusUpdate(request.resource.data);
+    }
+
+    match /analytics/{docId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
