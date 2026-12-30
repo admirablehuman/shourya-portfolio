@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { API_BASE } from './uploadHelper';
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -64,11 +65,8 @@ export async function signOutAdmin() {
 }
 
 export function trackEvent(type, targetId = '') {
-  if (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io')) {
-    return;
-  }
   try {
-    fetch('/api/analytics/event', {
+    fetch(`${API_BASE}/api/analytics/event`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type, targetId }),

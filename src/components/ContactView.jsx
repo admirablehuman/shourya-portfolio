@@ -9,7 +9,7 @@ import {
   Phone,
   Send,
 } from 'lucide-react';
-import { isAllowedHref, isStaticGitHubPages } from '../lib/uploadHelper';
+import { API_BASE, isAllowedHref } from '../lib/uploadHelper';
 
 export default function ContactView({ profile, onWhatsAppClick, onToast }) {
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
@@ -43,17 +43,9 @@ export default function ContactView({ profile, onWhatsAppClick, onToast }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (isStaticGitHubPages()) {
-      openMailDraft();
-      setStatus({
-        type: 'success',
-        text: 'Opening your email app with your message prefilled — you can also reach me on WhatsApp!',
-      });
-      return;
-    }
     setStatus({ type: 'loading', text: '' });
     try {
-      const res = await fetch('/api/contact', {
+      const res = await fetch(`${API_BASE}/api/contact`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
@@ -74,7 +66,11 @@ export default function ContactView({ profile, onWhatsAppClick, onToast }) {
       setForm({ name: '', email: '', subject: '', message: '' });
       setStatus({ type: 'success', text: 'Message sent! Thanks for reaching out — I will reply soon.' });
     } catch {
-      setStatus({ type: 'error', text: 'Network error. Please try email or WhatsApp.' });
+      openMailDraft();
+      setStatus({
+        type: 'success',
+        text: 'Could not reach server — opening your email app instead, or ping me on WhatsApp!',
+      });
     }
   };
 

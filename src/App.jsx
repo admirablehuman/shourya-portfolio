@@ -10,7 +10,7 @@ import Layout from './components/Layout';
 import ProjectModal from './components/ProjectModal';
 import WorkView from './components/WorkView';
 import { auth, trackEvent } from './lib/firebase';
-import { isStaticGitHubPages } from './lib/uploadHelper';
+import { API_BASE } from './lib/uploadHelper';
 import {
   DEFAULT_BLOGS,
   DEFAULT_JOURNEY,
@@ -120,9 +120,8 @@ export default function App() {
   }, []);
 
   const loadPortfolio = useCallback(async () => {
-    if (isStaticGitHubPages()) return;
     try {
-      const res = await fetch('/api/portfolio');
+      const res = await fetch(`${API_BASE}/api/portfolio`);
       if (!res.ok) return;
       const data = await res.json();
       if (data.profile) setProfile(data.profile);
