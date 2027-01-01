@@ -89,25 +89,72 @@ function applyThemeTokens(theme, mode) {
   }
 }
 
+const LIVE_CACHE_KEY = 'shourya-portfolio-live-cache-v1';
+
+function readCachedPortfolio() {
+  try {
+    const raw = window.localStorage.getItem(LIVE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
+  const [initialCache] = useState(readCachedPortfolio);
   const [route, setRoute] = useState(readInitialRoute);
   const [workFilter, setWorkFilter] = useState('All');
   const [colorMode, setColorMode] = useState(readInitialColorMode);
-  const [profile, setProfile] = useState(DEFAULT_PROFILE);
-  const [theme, setTheme] = useState(DEFAULT_THEME);
-  const [skills, setSkills] = useState(DEFAULT_SKILLS);
-  const [projects, setProjects] = useState(DEFAULT_PROJECTS);
-  const [journey, setJourney] = useState(DEFAULT_JOURNEY);
-  const [blogs, setBlogs] = useState(DEFAULT_BLOGS);
+  const [profile, setProfile] = useState(() => initialCache?.profile || DEFAULT_PROFILE);
+  const [theme, setTheme] = useState(() => initialCache?.theme || DEFAULT_THEME);
+  const [skills, setSkills] = useState(() =>
+    Array.isArray(initialCache?.skills) && initialCache.skills.length ? initialCache.skills : DEFAULT_SKILLS
+  );
+  const [projects, setProjects] = useState(() =>
+    Array.isArray(initialCache?.projects) && initialCache.projects.length ? initialCache.projects : DEFAULT_PROJECTS
+  );
+  const [journey, setJourney] = useState(() =>
+    Array.isArray(initialCache?.journey) && initialCache.journey.length ? initialCache.journey : DEFAULT_JOURNEY
+  );
+  const [blogs, setBlogs] = useState(() =>
+    Array.isArray(initialCache?.blogs) ? initialCache.blogs : DEFAULT_BLOGS
+  );
   const [activeProject, setActiveProject] = useState(null);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [toast, setToast] = useState('');
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installDismissed, setInstallDismissed] = useState(false);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
     window.setTimeout(() => setToast((curr) => (curr === msg ? '' : curr)), 2400);
   }, []);
+
+  const applyPortfolioData = useCallback(
+    (data, persist = false) => {
+      if (!data || typeof data !== 'object') return;
+      if (data.profile) setProfile(data.profile);
+      if (data.theme) {
+        setTheme(data.theme);
+        applyThemeTokens(data.theme, colorMode);
+      }
+      if (Array.isArray(data.skills) && data.skills.length) setSkills(data.skills);
+      if (Array.isArray(data.projects) && data.projects.length) setProjects(data.projects);
+      if (Array.isArray(data.journey) && data.journey.length) setJourney(data.journey);
+      if (Array.isArray(data.blogs)) setBlogs(data.blogs);
+      if (persist) {
+        try {
+          window.localStorage.setItem(LIVE_CACHE_KEY, JSON.stringify(data));
+        } catch {
+          // Ignore quota error
+        }
+      }
+    },
+    [colorMode]
+  );
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -120,23 +167,29 @@ export default function App() {
   }, []);
 
   const loadPortfolio = useCallback(async () => {
+    let loadedLive = false;
     try {
       const res = await fetch(`${API_BASE}/api/portfolio`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data.profile) setProfile(data.profile);
-      if (data.theme) {
-        setTheme(data.theme);
-        applyThemeTokens(data.theme, colorMode);
+      if (res.ok) {
+        const data = await res.json();
+        applyPortfolioData(data, true);
+        loadedLive = true;
       }
-      if (Array.isArray(data.skills) && data.skills.length) setSkills(data.skills);
-      if (Array.isArray(data.projects) && data.projects.length) setProjects(data.projects);
-      if (Array.isArray(data.journey) && data.journey.length) setJourney(data.journey);
-      if (Array.isArray(data.blogs)) setBlogs(data.blogs);
     } catch {
-      // Initial fallback stays visible if offline.
+      // Offline — fall through to bundled snapshot below if no local cache
     }
-  }, [colorMode]);
+    if (!loadedLive && !readCachedPortfolio()) {
+      try {
+        const snapRes = await fetch('./portfolio-snapshot.json');
+        if (snapRes.ok) {
+          const snap = await snapRes.json();
+          applyPortfolioData(snap, true);
+        }
+      } catch {
+        // Initial defaults stay visible
+      }
+    }
+  }, [applyPortfolioData]);
 
   useEffect(() => {
     applyThemeTokens(theme, colorMode);
@@ -161,6 +214,46 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      if (typeof window !== 'undefined' && window.ShouryaAndroid) return;
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      showToast('App installed on your device!');
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, [showToast]);
+
+  useEffect(() => {
+    window.__shouryaAppBack = () => {
+      if (activeProject) {
+        setActiveProject(null);
+        return true;
+      }
+      if (route !== 'home') {
+        setRoute('home');
+        const nextPath = `${BASE_PATH}/`;
+        if (window.location.pathname !== nextPath && window.location.protocol !== 'file:') {
+          window.history.pushState({}, '', nextPath);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete window.__shouryaAppBack;
+    };
+  }, [activeProject, route]);
+
   const handleToggleColorMode = useCallback(() => {
     setColorMode((prev) => {
       const next = prev === 'light' ? 'dark' : 'light';
@@ -180,16 +273,25 @@ export default function App() {
       setWorkFilter('All');
     }
     setRoute(nextRoute);
-    const relPath = ROUTE_TO_PATH[nextRoute] || '/';
-    const nextPath = `${BASE_PATH}${relPath}`;
-    if (window.location.pathname !== nextPath) {
-      window.history.pushState({}, '', nextPath);
+    if (window.location.protocol !== 'file:') {
+      const relPath = ROUTE_TO_PATH[nextRoute] || '/';
+      const nextPath = `${BASE_PATH}${relPath}`;
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState({}, '', nextPath);
+      }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleShare = async () => {
-    const url = `${window.location.origin}${BASE_PATH}/`;
+    const url =
+      window.location.protocol === 'file:'
+        ? 'https://admirablehuman.github.io/shourya-portfolio/'
+        : `${window.location.origin}${BASE_PATH}/`;
+    if (typeof window !== 'undefined' && window.ShouryaAndroid?.shareText) {
+      window.ShouryaAndroid.shareText(profile.name, profile.tagline || '', url);
+      return;
+    }
     try {
       if (navigator.share) {
         await navigator.share({ title: profile.name, text: profile.tagline, url });
@@ -293,6 +395,36 @@ export default function App() {
       )}
 
       <ProjectModal project={activeProject} onClose={() => setActiveProject(null)} />
+
+      {installPrompt && !installDismissed && route !== 'admin' &&
+        createPortal(
+          <div className="pwa-install-pill" role="region" aria-label="Install app">
+            <button
+              type="button"
+              className="pwa-install-btn"
+              onClick={async () => {
+                try {
+                  await installPrompt.prompt();
+                  const choice = await installPrompt.userChoice;
+                  if (choice?.outcome === 'accepted') setInstallPrompt(null);
+                } catch {
+                  setInstallDismissed(true);
+                }
+              }}
+            >
+              Install App
+            </button>
+            <button
+              type="button"
+              className="pwa-install-close"
+              aria-label="Dismiss install prompt"
+              onClick={() => setInstallDismissed(true)}
+            >
+              ×
+            </button>
+          </div>,
+          document.body
+        )}
 
       {toast &&
         createPortal(

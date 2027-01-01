@@ -1815,3 +1815,36 @@ body,
     display: none;
   }
 }
+
+.pwa-install-pill {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(var(--bottom-nav-h) + 0.85rem);
+  z-index: 65;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 28px rgba(16, 27, 50, 0.28);
+  overflow: hidden;
+}
+
+.pwa-install-btn {
+  padding: 0.58rem 0.95rem 0.58rem 1.05rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: transparent;
+}
+
+.pwa-install-close {
+  padding: 0.58rem 0.78rem 0.58rem 0.5rem;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.72);
+  background: transparent;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+

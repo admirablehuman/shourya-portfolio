@@ -1,20 +1,18 @@
-# Shourya Maheshwari — Portfolio
+# Shourya Maheshwari — Portfolio App
 
-Mobile-first personal portfolio for **Shourya Maheshwari** (B.Tech CSE, Invertis University, Bareilly, UP) featuring a Teal & Dark Navy theme with Light/Dark mode, subtle 3D tilt cards, fixed 5-tab navigation (`Home`, `Work`, `Journey`, `Blog`, `Contact`), live project previews, AIORI 3 Hackathon entry, PDF resume download, Firebase Auth + Firestore live sync, and live contact inbox + analytics.
+Mobile-first personal portfolio & installable app for **Shourya Maheshwari** (B.Tech CSE, Invertis University, Bareilly, UP) featuring a Teal & Dark Navy theme with Light/Dark mode, subtle 3D tilt cards, fixed 5-tab navigation (`Home`, `Work`, `Journey`, `Blog`, `Contact`), live project previews, AIORI 3 Hackathon entry, PDF resume viewer, Firebase Auth + Firestore live sync, live contact inbox + analytics, and offline-ready PWA support.
 
-## Live Demo
-- **GitHub Pages:** https://shouryaguptaaaa.github.io/shourya-portfolio/
+## Live App
+- **Web App / Installable PWA:** https://admirablehuman.github.io/shourya-portfolio/
+- **Android Install:** Open the link in Chrome / Samsung Internet → tap **Install App** (or menu → **Add to Home screen / Install app**). You can also install the signed APK from GitHub Releases.
 
 ## Highlights
-- **Home:** Portrait hero card, tagline, Personal Space link, Projects & Hackathon summary cards, categorized technical skills, featured projects, and Resume PDF card.
-- **Work:** Category filters, browser-framed screenshots, live demo & repo links, case-study modals, and AIORI 3 Hackathon (`Team Hackgen`).
-- **Journey:** About bio, Education & Class Representative (CR) timeline, and Resume download.
-- **Blog / Notes:** Search, category filters, and article reader modal.
-- **Contact:** WhatsApp, Call, copyable Email, and live contact form backed by Firestore.
-- **Firebase Integration:** Connects to Cloud Firestore (`shourya-portfolio-db`) and Firebase Google Sign-In so profile updates, projects, skills, journey, blog posts, theme changes, messages, and analytics stay live in real time.
+- **Full Live Firebase Data:** Profile, custom avatar logo, custom portrait, custom Resume PDF, skills, projects, journey timeline, blog notes, theme colors, messages inbox, and analytics sync live from Cloud Firestore (`shourya-portfolio-db`).
+- **Offline Ready:** Service worker (`sw.js`), `localStorage` live cache, and embedded public snapshot keep all portfolio data viewable offline.
+- **PWA + Android Friendly:** Web App Manifest (`manifest.webmanifest`), rounded Teal/Navy app icons, standalone fullscreen launch, and hardware Back/PDF/Share native bridges.
 
 ## Deployment
-This repository builds and deploys automatically to **GitHub Pages** via `.github/workflows/pages.yml` (`base: '/shourya-portfolio/'` with `public/404.html` SPA redirect).
+Builds and deploys automatically to **GitHub Pages** via `.github/workflows/pages.yml` (`base: '/shourya-portfolio/'` with `public/404.html` SPA redirect).
 
 ## Local Scripts
 - `npm run dev` — Vite dev server

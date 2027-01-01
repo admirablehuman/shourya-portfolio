@@ -87,8 +87,10 @@ export function isStaticGitHubPages() {
   return typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io');
 }
 
-export const API_BASE = isStaticGitHubPages()
-  ? 'https://shourya-portfolio-891593086078.asia-east1.run.app'
-  : '';
+export const API_BASE =
+  typeof window !== 'undefined' &&
+  (window.location.hostname.endsWith('.github.io') || window.location.protocol === 'file:')
+    ? 'https://shourya-portfolio-891593086078.asia-east1.run.app'
+    : '';
 
 

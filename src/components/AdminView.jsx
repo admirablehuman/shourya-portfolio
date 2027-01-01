@@ -152,6 +152,10 @@ export default function AdminView({
 
   const handleLogin = async () => {
     setAuthError('');
+    if (typeof window !== 'undefined' && window.ShouryaAndroid?.openInBrowser) {
+      window.ShouryaAndroid.openInBrowser('https://admirablehuman.github.io/shourya-portfolio/admin');
+      return;
+    }
     try {
       await signInWithGoogle();
     } catch (err) {
